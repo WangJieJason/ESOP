@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESOP系统 - 租户管理</title>
+<style>
+/* ========== 全局重置与基础样式 ========== */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  font-size: 14px;
+  color: #262626;
+  background: #F0F2F5;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ========== 布局容器 ========== */
+.layout {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* ========== 左侧导航栏（白色背景） ========== */
+.sidebar {
+  width: 200px;
+  min-width: 200px;
+  background: #FFFFFF;
+  border-right: 1px solid #E8E8E8;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 100;
+}
+
+/* Logo区域 */
+.sidebar-logo {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid #F0F0F0;
+  flex-shrink: 0;
+}
+
+.sidebar-logo .logo-icon {
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.sidebar-logo .logo-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: #262626;
+  white-space: nowrap;
+}
+
+/* 菜单滚动区域 */
+.sidebar-menu {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+}
+
+/* 菜单项 */
+.menu-item {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  cursor: pointer;
+  color: #595959;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  user-select: none;
+}
+
+.menu-item:hover {
+  background: #F5F5F5;
+  color: #262626;
+}
+
+.menu-item .menu-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  flex-shrink: 0;
+  color: #8C8C8C;
+}
+
+.menu-item:hover .menu-icon {
+  color: #595959;
+}
+
+.menu-item .menu-label {
+  flex: 1;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-item .menu-arrow {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.2s;
+  color: #8C8C8C;
+}
+
+.menu-item.expanded .menu-arrow {
+  transform: rotate(90deg);
+}
+
+/* 子菜单容器 */
+.submenu {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.25s ease;
+}
+
+.submenu.open {
+  max-height: 500px;
+}
+
+/* 子菜单项 */
+.submenu-item {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px 0 48px;
+  cursor: pointer;
+  color: #595959;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  font-size: 14px;
+}
+
+.submenu-item:hover {
+  background: #F5F5F5;
+  color: #262626;
+}
+
+/* 激活子菜单 */
+.submenu-item.active {
+  background: #E6F7FF;
+  color: #1677FF;
+  border-right: 3px solid #1677FF;
+}
+
+/* ========== 右侧内容区 ========== */
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ========== 顶部栏 ========== */
+.top-bar {
+  height: 56px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E8E8E8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+/* 面包屑 */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+}
+
+.breadcrumb-item {
+  color: #8C8C8C;
+}
+
+.breadcrumb-item.current {
+  color: #262626;
+}
+
+.breadcrumb-sep {
+  margin: 0 8px;
+  color: #BFBFBF;
+}
+
+/* 顶部栏右侧 */
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 租户选择器 */
+.tenant-selector {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.tenant-selector:hover {
+  background: #F5F5F5;
+}
+
+.tenant-selector .ts-icon {
+  width: 16px;
+  height: 16px;
+  color: #595959;
+}
+
+.tenant-selector .ts-text {
+  font-size: 14px;
+  color: #595959;
+}
+
+.tenant-selector .ts-arrow {
+  width: 12px;
+  height: 12px;
+  color: #8C8C8C;
+}
+
+/* 租户选择器下拉 */
+.tenant-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  min-width: 180px;
+  z-index: 1000;
+  display: none;
+  animation: dropDownIn 0.15s ease;
+  padding: 4px 0;
+}
+
+.tenant-dropdown.show {
+  display: block;
+}
+
+.tenant-dropdown-item {
+  padding: 8px 16px;
+  cursor: pointer;
+  color: #595959;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+
+.tenant-dropdown-item:hover {
+  background: #F5F5F5;
+}
+
+.tenant-dropdown-item.active {
+  background: #E6F7FF;
+  color: #1677FF;
+}
+
+/* 通知铃铛 */
+.notification-bell {
+  position: relative;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.notification-bell:hover {
+  background: #F5F5F5;
+}
+
+.notification-bell .bell-icon {
+  width: 18px;
+  height: 18px;
+  color: #595959;
+}
+
+.notification-bell .bell-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  background: #FF4D4F;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+}
+
+/* 通知下拉面板 */
+.notification-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  width: 320px;
+  z-index: 1000;
+  display: none;
+  animation: dropDownIn 0.15s ease;
+}
+
+.notification-dropdown.show {
+  display: block;
+}
+
+.notification-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #F0F0F0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.notification-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #F0F0F0;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.notification-item:hover {
+  background: #FAFAFA;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item .ni-title {
+  font-size: 14px;
+  color: #262626;
+  margin-bottom: 4px;
+}
+
+.notification-item .ni-desc {
+  font-size: 12px;
+  color: #8C8C8C;
+}
+
+.notification-item .ni-time {
+  font-size: 12px;
+  color: #BFBFBF;
+  margin-top: 4px;
+}
+
+/* 用户头像 */
+.user-avatar {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.user-avatar .avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1677FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 用户下拉菜单 */
+.user-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  min-width: 140px;
+  z-index: 1000;
+  display: none;
+  animation: dropDownIn 0.15s ease;
+  padding: 4px 0;
+}
+
+.user-dropdown.show {
+  display: block;
+}
+
+.user-dropdown-item {
+  padding: 8px 16px;
+  cursor: pointer;
+  color: #595959;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+
+.user-dropdown-item:hover {
+  background: #F5F5F5;
+}
+
+.user-dropdown-item.danger {
+  color: #FF4D4F;
+}
+
+.user-dropdown-item.danger:hover {
+  background: #FFF1F0;
+}
+
+/* ========== Tab标签栏 ========== */
+.tab-bar {
+  background: #FFFFFF;
+  padding: 8px 20px 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #F0F0F0;
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  transition: all 0.2s;
+  color: #595959;
+  background: #F0F2F5;
+  position: relative;
+  user-select: none;
+}
+
+.tab-item.active {
+  background: #1677FF;
+  color: #FFFFFF;
+}
+
+.tab-item .tab-close {
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background 0.15s;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tab-item .tab-close:hover {
+  background: rgba(0,0,0,0.1);
+}
+
+.tab-item.active .tab-close:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+/* ========== 主内容区 ========== */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+/* 内容卡片 */
+.content-card {
+  background: #FFFFFF;
+  border-radius: 2px;
+  border: 1px solid #F0F0F0;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 操作栏 */
+.action-bar {
+  padding: 0 20px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ========== 表单控件 ========== */
+/* 下拉选择框 */
+.ant-select {
+  position: relative;
+  display: inline-block;
+}
+
+.ant-select .select-inner {
+  height: 32px;
+  border: 1px solid #D9D9D9;
+  border-radius: 6px;
+  padding: 0 28px 0 11px;
+  font-size: 14px;
+  color: #262626;
+  background: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-width: 120px;
+  transition: all 0.2s;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ant-select .select-inner:hover {
+  border-color: #4096FF;
+}
+
+.ant-select .select-inner:focus,
+.ant-select .select-inner.open {
+  border-color: #1677FF;
+  box-shadow: 0 0 0 2px rgba(22,119,255,0.1);
+  outline: none;
+}
+
+.ant-select .select-arrow {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  color: #8C8C8C;
+  pointer-events: none;
+}
+
+.ant-select .select-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  min-width: 100%;
+  z-index: 1000;
+  display: none;
+  animation: dropDownIn 0.15s ease;
+  padding: 4px 0;
+}
+
+.ant-select .select-dropdown.show {
+  display: block;
+}
+
+.ant-select .select-option {
+  padding: 5px 12px;
+  cursor: pointer;
+  color: #262626;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+
+.ant-select .select-option:hover {
+  background: #F5F5F5;
+}
+
+.ant-select .select-option.selected {
+  background: #E6F7FF;
+  color: #1677FF;
+  font-weight: 500;
+}
+
+/* 输入框 */
+.ant-input {
+  height: 32px;
+  border: 1px solid #D9D9D9;
+  border-radius: 6px;
+  padding: 4px 11px;
+  font-size: 14px;
+  color: #262626;
+  background: #FFFFFF;
+  outline: none;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.ant-input:hover {
+  border-color: #4096FF;
+}
+
+.ant-input:focus {
+  border-color: #1677FF;
+  box-shadow: 0 0 0 2px rgba(22,119,255,0.1);
+}
+
+.ant-input::placeholder {
+  color: #BFBFBF;
+}
+
+.ant-input:disabled {
+  background: #F5F5F5;
+  color: #8C8C8C;
+  cursor: not-allowed;
+}
+
+/* 密码输入框 */
+.ant-input-password {
+  position: relative;
+  display: inline-block;
+}
+
+.ant-input-password .ant-input {
+  padding-right: 36px;
+  width: 100%;
+}
+
+.ant-input-password .pwd-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #8C8C8C;
+  display: flex;
+  align-items: center;
+}
+
+.ant-input-password .pwd-toggle:hover {
+  color: #595959;
+}
+
+/* 数字步进器 */
+.ant-input-number {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #D9D9D9;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 32px;
+  transition: all 0.2s;
+  background: #FFFFFF;
+}
+
+.ant-input-number:hover {
+  border-color: #4096FF;
+}
+
+.ant-input-number:focus-within {
+  border-color: #1677FF;
+  box-shadow: 0 0 0 2px rgba(22,119,255,0.1);
+}
+
+.ant-input-number .num-input {
+  width: 60px;
+  height: 100%;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-size: 14px;
+  color: #262626;
+  font-family: inherit;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+
+.ant-input-number .num-input::-webkit-outer-spin-button,
+.ant-input-number .num-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.ant-input-number .num-btn {
+  width: 28px;
+  height: 100%;
+  border: none;
+  background: #FAFAFA;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #595959;
+  transition: all 0.15s;
+}
+
+.ant-input-number .num-btn:hover {
+  background: #F0F0F0;
+  color: #1677FF;
+}
+
+.ant-input-number .num-btn:active {
+  background: #E6E6E6;
+}
+
+/* ========== 按钮 ========== */
+.ant-btn {
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+  border: 1px solid #D9D9D9;
+  background: #FFFFFF;
+  color: #262626;
+  font-family: inherit;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.ant-btn:hover {
+  border-color: #4096FF;
+  color: #4096FF;
+}
+
+.ant-btn:active {
+  border-color: #0958D9;
+  color: #0958D9;
+}
+
+.ant-btn-primary {
+  background: #1677FF;
+  border-color: #1677FF;
+  color: #FFFFFF;
+}
+
+.ant-btn-primary:hover {
+  background: #4096FF;
+  border-color: #4096FF;
+  color: #FFFFFF;
+}
+
+.ant-btn-primary:active {
+  background: #0958D9;
+  border-color: #0958D9;
+  color: #FFFFFF;
+}
+
+.ant-btn-danger {
+  background: #FF4D4F;
+  border-color: #FF4D4F;
+  color: #FFFFFF;
+}
+
+.ant-btn-danger:hover {
+  background: #FF7875;
+  border-color: #FF7875;
+  color: #FFFFFF;
+}
+
+.ant-btn-danger:active {
+  background: #D9363E;
+  border-color: #D9363E;
+  color: #FFFFFF;
+}
+
+.ant-btn .btn-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ========== 数据表格 ========== */
+.ant-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ant-table thead th {
+  background: #FAFAFA;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 500;
+  color: #262626;
+  font-size: 14px;
+  border-bottom: 1px solid #F0F0F0;
+  white-space: nowrap;
+}
+
+.ant-table tbody td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #262626;
+  border-bottom: 1px solid #F0F0F0;
+}
+
+.ant-table tbody tr {
+  transition: background 0.15s;
+}
+
+.ant-table tbody tr:hover {
+  background: #FAFAFA;
+}
+
+/* 状态标签 */
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.status-tag.success {
+  background: #F6FFED;
+  color: #52C41A;
+  border: 1px solid #B7EB8F;
+}
+
+.status-tag.danger {
+  background: #FFF2F0;
+  color: #FF4D4F;
+  border: 1px solid #FFCCC7;
+}
+
+/* 操作链接 */
+.action-link {
+  color: #1677FF;
+  cursor: pointer;
+  font-size: 14px;
+  transition: color 0.15s;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.action-link:hover {
+  color: #4096FF;
+}
+
+.action-link.danger {
+  color: #FF4D4F;
+}
+
+.action-link.danger:hover {
+  color: #FF7875;
+}
+
+.action-divider {
+  color: #E8E8E8;
+  margin: 0 4px;
+}
+
+/* ========== 分页 ========== */
+.pagination {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #595959;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  border: 1px solid #D9D9D9;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #262626;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.page-btn:hover {
+  border-color: #1677FF;
+  color: #1677FF;
+}
+
+.page-btn.active {
+  border-color: #1677FF;
+  color: #1677FF;
+  font-weight: 500;
+}
+
+.page-btn.disabled {
+  color: #BFBFBF;
+  border-color: #D9D9D9;
+  cursor: not-allowed;
+}
+
+.page-btn.disabled:hover {
+  border-color: #D9D9D9;
+  color: #BFBFBF;
+}
+
+.page-size-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #595959;
+}
+
+/* ========== 弹窗（Modal） ========== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-overlay.show {
+  display: flex;
+}
+
+.modal {
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  min-width: 480px;
+  max-width: 90vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  animation: modalIn 0.2s ease;
+}
+
+.modal-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid #F0F0F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #262626;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s;
+  color: #8C8C8C;
+  border: none;
+  background: none;
+}
+
+.modal-close:hover {
+  background: #F5F5F5;
+  color: #262626;
+}
+
+.modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #F0F0F0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ========== 表单 ========== */
+.form-item {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.form-item:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  flex-shrink: 0;
+  width: 100px;
+  text-align: right;
+  font-size: 14px;
+  color: #262626;
+  padding-right: 12px;
+  line-height: 32px;
+}
+
+.form-label .required {
+  color: #FF4D4F;
+  margin-right: 4px;
+}
+
+.form-item .ant-input,
+.form-item .ant-select,
+.form-item .ant-input-number,
+.form-item .ant-input-password {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-item .ant-select .select-inner {
+  width: 100%;
+}
+
+/* 两列表单布局 */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+
+/* 图标上传区域 */
+.upload-area {
+  width: 80px;
+  height: 80px;
+  border: 1px dashed #D9D9D9;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #8C8C8C;
+}
+
+.upload-area:hover {
+  border-color: #1677FF;
+  color: #1677FF;
+}
+
+.upload-area .upload-icon {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.upload-area .upload-text {
+  font-size: 12px;
+}
+
+/* ========== Toast ========== */
+.toast-container {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px 0 rgba(0,0,0,0.08), 0 3px 6px -4px rgba(0,0,0,0.12), 0 9px 28px 8px rgba(0,0,0,0.05);
+  font-size: 14px;
+  color: #262626;
+  animation: toastIn 0.3s ease;
+  pointer-events: auto;
+}
+
+.toast.success .toast-icon { color: #52C41A; }
+.toast.error .toast-icon { color: #FF4D4F; }
+.toast.warning .toast-icon { color: #FAAD14; }
+.toast.info .toast-icon { color: #1677FF; }
+
+.toast-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* ========== 欢迎页 ========== */
+.welcome-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  color: #8C8C8C;
+}
+
+.welcome-content .welcome-icon {
+  width: 80px;
+  height: 80px;
+  color: #BFBFBF;
+  margin-bottom: 16px;
+}
+
+.welcome-content .welcome-text {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.welcome-content .welcome-desc {
+  font-size: 14px;
+  color: #BFBFBF;
+}
+
+/* ========== 动画 ========== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dropDownIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-8px); }
+}
+
+/* ========== 滚动条美化 ========== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9D9D9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #BFBFBF;
+}
+
+/* ========== 确认弹窗 ========== */
+.confirm-modal .modal {
+  min-width: 400px;
+}
+
+.confirm-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.confirm-icon {
+  width: 22px;
+  height: 22px;
+  color: #FAAD14;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.confirm-text {
+  font-size: 14px;
+  color: #262626;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+
+<!-- ========== 布局容器 ========== -->
+<div class="layout">
+
+  <!-- ========== 左侧导航栏 ========== -->
+  <div class="sidebar">
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <svg class="logo-icon" viewBox="0 0 28 28" fill="none">
+        <defs>
+          <linearGradient id="logoGrad" x1="0" y1="0" x2="28" y2="28">
+            <stop offset="0%" stop-color="#1677FF"/>
+            <stop offset="100%" stop-color="#4096FF"/>
+          </linearGradient>
+        </defs>
+        <rect width="28" height="28" rx="6" fill="url(#logoGrad)"/>
+        <text x="14" y="19" text-anchor="middle" fill="#FFF" font-size="14" font-weight="600">E</text>
+      </svg>
+      <span class="logo-text">ESOP系统</span>
+    </div>
+
+    <!-- 菜单列表 -->
+    <div class="sidebar-menu" id="sidebarMenu">
+      <!-- 账户管理（展开） -->
+      <div class="menu-item expanded" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5c0 1.27.67 2.38 1.67 3H5a2 2 0 0 0-2 2v1h10v-1a2 2 0 0 0-2-2h-1.17A3.5 3.5 0 0 0 8 1zm0 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM3 12h10v1H3v-1z"/></svg>
+        <span class="menu-label">账户管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="submenu open" id="submenu-account">
+        <div class="submenu-item active" onclick="switchSubmenu(this, '租户管理')">租户管理</div>
+        <div class="submenu-item" onclick="switchSubmenu(this, '角色管理')">角色管理</div>
+        <div class="submenu-item" onclick="switchSubmenu(this, '用户管理')">用户管理</div>
+        <div class="submenu-item" onclick="switchSubmenu(this, '部门管理')">部门管理</div>
+        <div class="submenu-item" onclick="switchSubmenu(this, '岗位管理')">岗位管理</div>
+      </div>
+
+      <!-- 平板管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5h8A1.5 1.5 0 0 1 13.5 3v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 13V3A1.5 1.5 0 0 1 4 1.5zM4 3v10h8V3H4zm3.5 8.5h1v1h-1v-1z"/></svg>
+        <span class="menu-label">平板管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 基础数据 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5h12v1H2v-1zm0 4h12v1H2v-1zm0 4h12v1H2v-1z"/></svg>
+        <span class="menu-label">基础数据</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 工艺管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-3v3l2.5 1.5.75-1.23L9 7.5V5H8z"/></svg>
+        <span class="menu-label">工艺管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 生产管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 2h13a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5zM2 3v10h12V3H2zm2 2h2v2H4V5zm4 0h4v2H8V5zm-4 4h2v2H4V9zm4 0h4v2H8V9z"/></svg>
+        <span class="menu-label">生产管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 大屏看板 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v8a1.5 1.5 0 0 1-1.5 1.5H9v1.5h2v1H5v-1h2V12H3.5A1.5 1.5 0 0 1 2 10.5v-8zM3.5 2a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-9z"/></svg>
+        <span class="menu-label">大屏看板</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 报工管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1.5h-3v3h3v-3zm-1 1v1h-1v-1h1zM4 6.5h8v1H4v-1zM6 8.5h4v1H6v-1zM5 10.5h6v1H5v-1zM8 2.5v3h3v-3H8zm1 1v1h1v-1H9z"/></svg>
+        <span class="menu-label">报工管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 过站管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.5 3v4.5l3 1.8.5-.83-2.5-1.5V5h-1z"/></svg>
+        <span class="menu-label">过站管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 安灯系统 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a.75.75 0 0 1 .75.75V3h3.5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-.75.75h-.19l-.72 6.83A1.5 1.5 0 0 1 9.86 14H6.14a1.5 1.5 0 0 1-1.48-1.32L3.94 6H3.75A.75.75 0 0 1 3 5.25V3.75A.75.75 0 0 1 3.75 3h3.5V1.75A.75.75 0 0 1 8 1zM5.64 6l.68 6.44a.5.5 0 0 0 .5.56h2.36a.5.5 0 0 0 .5-.56L10.36 6H5.64z"/></svg>
+        <span class="menu-label">安灯系统</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 工具管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.35 1.65a.5.5 0 0 0-.7 0L1.65 5.65a.5.5 0 0 0 0 .7l7 7a.5.5 0 0 0 .7 0l4-4a.5.5 0 0 0 0-.7l-7-7zM2.35 6L6 2.35 12.65 9 9 12.65 2.35 6z"/></svg>
+        <span class="menu-label">工具管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 全员精益 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 2.5a.5.5 0 1 1 0 1 .5.5 0 0 1 0-1zM3 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 1.5a.5.5 0 1 1 0 1 .5.5 0 0 1 0-1zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 1.5a.5.5 0 1 1 0 1 .5.5 0 0 1 0-1zM8 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 1.5a.5.5 0 1 1 0 1 .5.5 0 0 1 0-1z"/></svg>
+        <span class="menu-label">全员精益</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 电子印章 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5h8A2.5 2.5 0 0 1 14.5 4v8a2.5 2.5 0 0 1-2.5 2.5H4A2.5 2.5 0 0 1 1.5 12V4A2.5 2.5 0 0 1 4 1.5zM4 3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4zm4 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>
+        <span class="menu-label">电子印章</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 流程配置 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5h12v1H2v-1zm3 3h6v1H5v-1zm-3 3h12v1H2v-1zm3 3h6v1H5v-1z"/></svg>
+        <span class="menu-label">流程配置</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 任务管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5h7l4 4v9a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 1.5 14.5v-12A1.5 1.5 0 0 1 3 1.5zM3 3v11.5h9.5a.5.5 0 0 0 .5-.5V6H9V3H3zm6.5.5V5h1.5L9.5 3.5z"/></svg>
+        <span class="menu-label">任务管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- 上岗证管理 -->
+      <div class="menu-item" onclick="toggleMenu(this)">
+        <svg class="menu-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2H5zm0 1.5h6a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5zM8 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM6.5 10h3a.5.5 0 0 1 .5.5v.5a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 6 11v-.5a.5.5 0 0 1 .5-.5z"/></svg>
+        <span class="menu-label">上岗证管理</span>
+        <svg class="menu-arrow" viewBox="0 0 12 12" fill="currentColor"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 右侧内容区 ========== -->
+  <div class="main-area">
+
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+      <!-- 面包屑 -->
+      <div class="breadcrumb">
+        <span class="breadcrumb-item">首页</span>
+        <svg class="breadcrumb-sep" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 2l3.5 4-3.5 4" stroke="#BFBFBF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="breadcrumb-item current" id="breadcrumbCurrent">租户管理</span>
+      </div>
+
+      <!-- 右侧控件 -->
+      <div class="top-bar-right">
+        <!-- 租户选择器 -->
+        <div class="tenant-selector" id="tenantSelector" onclick="toggleTenantDropdown(event)">
+          <svg class="ts-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v1A1.5 1.5 0 0 1 12.5 6h-9A1.5 1.5 0 0 1 2 4.5v-1zM3.5 3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-9zM3 8h10v5.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5V8zm1.5 1.5v4h7v-4h-7z"/></svg>
+          <span class="ts-text" id="tenantSelectorText">中移物联网</span>
+          <svg class="ts-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="tenant-dropdown" id="tenantDropdown">
+            <div class="tenant-dropdown-item active" onclick="selectTenant(this, '中移物联网')">中移物联网</div>
+            <div class="tenant-dropdown-item" onclick="selectTenant(this, '华为技术')">华为技术</div>
+            <div class="tenant-dropdown-item" onclick="selectTenant(this, '比亚迪股份')">比亚迪股份</div>
+            <div class="tenant-dropdown-item" onclick="selectTenant(this, '小米科技')">小米科技</div>
+            <div class="tenant-dropdown-item" onclick="selectTenant(this, '中兴通讯')">中兴通讯</div>
+          </div>
+        </div>
+
+        <!-- 通知铃铛 -->
+        <div class="notification-bell" id="notificationBell" onclick="toggleNotificationDropdown(event)">
+          <svg class="bell-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5v3l-1 2h11l-1-2V6A4.5 4.5 0 0 0 8 1.5zM5.5 10V6a2.5 2.5 0 0 1 5 0v4h-5zM6.5 12h3a1.5 1.5 0 0 1-3 0z"/></svg>
+          <span class="bell-dot"></span>
+          <div class="notification-dropdown" id="notificationDropdown">
+            <div class="notification-header">通知</div>
+            <div class="notification-list">
+              <div class="notification-item">
+                <div class="ni-title">系统更新通知</div>
+                <div class="ni-desc">ESOP系统将于今晚22:00进行维护升级</div>
+                <div class="ni-time">5分钟前</div>
+              </div>
+              <div class="notification-item">
+                <div class="ni-title">租户审核通过</div>
+                <div class="ni-desc">租户"小米科技"已通过审核</div>
+                <div class="ni-time">1小时前</div>
+              </div>
+              <div class="notification-item">
+                <div class="ni-title">许可证即将到期</div>
+                <div class="ni-desc">租户"比亚迪股份"许可证将于7天后到期</div>
+                <div class="ni-time">3小时前</div>
+              </div>
+              <div class="notification-item">
+                <div class="ni-title">新版本发布</div>
+                <div class="ni-desc">ESOP v3.2.0已发布，新增全员精益模块</div>
+                <div class="ni-time">1天前</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 用户头像 -->
+        <div class="user-avatar" id="userAvatar" onclick="toggleUserDropdown(event)">
+          <div class="avatar-circle">管</div>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="user-dropdown-item" onclick="showToast('info', '个人中心功能开发中')">个人中心</div>
+            <div class="user-dropdown-item" onclick="showToast('info', '修改密码功能开发中')">修改密码</div>
+            <div class="user-dropdown-item danger" onclick="showToast('warning', '已退出登录')">退出登录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab标签栏 -->
+    <div class="tab-bar" id="tabBar">
+      <div class="tab-item" data-tab="home" onclick="switchTab('home')">
+        <span>首页</span>
+      </div>
+      <div class="tab-item active" data-tab="tenant" onclick="switchTab('tenant')">
+        <span>租户管理</span>
+        <span class="tab-close" onclick="closeTab(event, 'tenant')">&times;</span>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="content-area" id="contentArea">
+
+      <!-- 首页内容 -->
+      <div id="homeContent" style="display:none;">
+        <div class="welcome-content">
+          <svg class="welcome-icon" viewBox="0 0 80 80" fill="none">
+            <rect x="8" y="8" width="64" height="64" rx="12" fill="#F0F2F5"/>
+            <path d="M40 24v16m0 8v4" stroke="#BFBFBF" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="welcome-text">欢迎使用 ESOP 系统</div>
+          <div class="welcome-desc">请在左侧菜单选择功能模块开始使用</div>
+        </div>
+      </div>
+
+      <!-- 租户管理内容 -->
+      <div id="tenantContent">
+        <div class="content-card">
+          <!-- 筛选栏 -->
+          <div class="filter-bar">
+            <div class="ant-select" id="filterFieldSelect">
+              <div class="select-inner" onclick="toggleSelectDropdown('filterFieldSelect')">
+                <span id="filterFieldText">名称</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="filterFieldDropdown">
+                <div class="select-option selected" onclick="selectFilterField(this, '名称')">名称</div>
+                <div class="select-option" onclick="selectFilterField(this, '联系人')">联系人</div>
+                <div class="select-option" onclick="selectFilterField(this, '客户名称')">客户名称</div>
+              </div>
+            </div>
+            <input class="ant-input" id="filterInput" placeholder="请输入名称" style="width:200px;" onkeydown="if(event.key==='Enter')doFilter()">
+            <button class="ant-btn ant-btn-primary" onclick="doFilter()">
+              <svg class="btn-icon" viewBox="0 0 14 14" fill="none"><path d="M6 1.5a4.5 4.5 0 0 1 3.6 7.2l3.5 3.5-1.1 1.1-3.5-3.5A4.5 4.5 0 1 1 6 1.5zm0 1.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/></svg>
+              筛选
+            </button>
+            <button class="ant-btn" onclick="doReset()">
+              重置
+            </button>
+          </div>
+
+          <!-- 操作栏 -->
+          <div class="action-bar">
+            <button class="ant-btn ant-btn-primary" onclick="showAddModal()">
+              <svg class="btn-icon" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加
+            </button>
+            <button class="ant-btn ant-btn-primary" onclick="doExport()">
+              <svg class="btn-icon" viewBox="0 0 14 14" fill="none"><path d="M7 1v8m0 0L4 6m3 3l3-3M2 10v2h10v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              导出
+            </button>
+          </div>
+
+          <!-- 数据表格 -->
+          <div style="overflow-x:auto;">
+            <table class="ant-table">
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>联系人</th>
+                  <th>客户名称</th>
+                  <th>就职状态</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <!-- 由JS动态渲染 -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 分页 -->
+          <div class="pagination">
+            <div class="pagination-info" id="paginationInfo">共 12 条</div>
+            <div class="pagination-controls">
+              <button class="page-btn" id="prevBtn" onclick="changePage(-1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M7.5 2l-4 4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div id="pageNumbers"></div>
+              <button class="page-btn" id="nextBtn" onclick="changePage(1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="page-size-select">
+                <select class="ant-input" style="width:80px;height:32px;padding:0 8px;cursor:pointer;" id="pageSizeSelect" onchange="changePageSize()">
+                  <option value="10">10 条/页</option>
+                  <option value="20">20 条/页</option>
+                  <option value="50">50 条/页</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 添加弹窗 ========== -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal" style="min-width:720px;">
+    <div class="modal-header">
+      <span class="modal-title">添加</span>
+      <button class="modal-close" onclick="closeModal('addModal')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <!-- 左列 -->
+        <div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>租户名</label>
+            <input class="ant-input" placeholder="请输入名称">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>包名</label>
+            <div class="ant-select" id="addPkgSelect">
+              <div class="select-inner" onclick="toggleSelectDropdown('addPkgSelect')">
+                <span id="addPkgText">请选择</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="addPkgDropdown">
+                <div class="select-option selected" onclick="selectOption('addPkgSelect', this, '请选择')">请选择</div>
+                <div class="select-option" onclick="selectOption('addPkgSelect', this, '基础包')">基础包</div>
+                <div class="select-option" onclick="selectOption('addPkgSelect', this, '专业包')">专业包</div>
+                <div class="select-option" onclick="selectOption('addPkgSelect', this, '企业包')">企业包</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">手机号码</label>
+            <input class="ant-input" placeholder="请输入手机号码">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>账号名称</label>
+            <input class="ant-input" placeholder="请输入名称">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>ESOP管理密码</label>
+            <div class="ant-input-password">
+              <input class="ant-input" type="password" placeholder="请输入密码">
+              <span class="pwd-toggle" onclick="togglePassword(this)">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3C4.5 3 2 6 2 6s2.5 3 6 3 6-3 6-3-2.5-3-6-3zm0 5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-1.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z" fill="currentColor"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+        <!-- 右列 -->
+        <div>
+          <div class="form-item">
+            <label class="form-label">全称</label>
+            <input class="ant-input" placeholder="请输入客户名称">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>联系人</label>
+            <input class="ant-input" placeholder="请输入联系人">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>请求Uri</label>
+            <input class="ant-input" placeholder="请输入请求uri">
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>账号数量</label>
+            <div class="ant-input-number">
+              <button class="num-btn" onclick="stepNumber(this, -1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <input class="num-input" type="number" value="0" min="0">
+              <button class="num-btn" onclick="stepNumber(this, 1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="ant-btn" onclick="closeModal('addModal')">取消</button>
+      <button class="ant-btn ant-btn-primary" onclick="closeModal('addModal');showToast('success','添加成功')">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 编辑弹窗 ========== -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" style="min-width:720px;">
+    <div class="modal-header">
+      <span class="modal-title">修改</span>
+      <button class="modal-close" onclick="closeModal('editModal')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <!-- 左列 -->
+        <div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>客户名称</label>
+            <input class="ant-input" value="中移物联网有限公司" disabled>
+          </div>
+          <div class="form-item">
+            <label class="form-label">安灯设备校验</label>
+            <div class="ant-select" id="editAndonCheck">
+              <div class="select-inner" onclick="toggleSelectDropdown('editAndonCheck')">
+                <span id="editAndonCheckText">否</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editAndonCheckDropdown">
+                <div class="select-option selected" onclick="selectOption('editAndonCheck', this, '否')">否</div>
+                <div class="select-option" onclick="selectOption('editAndonCheck', this, '是')">是</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">补点检</label>
+            <div class="ant-input-number">
+              <button class="num-btn" onclick="stepNumber(this, -1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <input class="num-input" type="number" value="0" min="0">
+              <button class="num-btn" onclick="stepNumber(this, 1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">SOP滚动显示</label>
+            <div class="ant-select" id="editSopScroll">
+              <div class="select-inner" onclick="toggleSelectDropdown('editSopScroll')">
+                <span id="editSopScrollText">停用</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editSopScrollDropdown">
+                <div class="select-option selected" onclick="selectOption('editSopScroll', this, '停用')">停用</div>
+                <div class="select-option" onclick="selectOption('editSopScroll', this, '启用')">启用</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">点检时间限制</label>
+            <div class="ant-input-number">
+              <button class="num-btn" onclick="stepNumber(this, -1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <input class="num-input" type="number" value="0" min="0">
+              <button class="num-btn" onclick="stepNumber(this, 1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">SOP上下页</label>
+            <div class="ant-select" id="editSopPage">
+              <div class="select-inner" onclick="toggleSelectDropdown('editSopPage')">
+                <span id="editSopPageText">停用</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editSopPageDropdown">
+                <div class="select-option selected" onclick="selectOption('editSopPage', this, '停用')">停用</div>
+                <div class="select-option" onclick="selectOption('editSopPage', this, '启用')">启用</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">安灯PDA呼叫</label>
+            <div class="ant-select" id="editAndonPda">
+              <div class="select-inner" onclick="toggleSelectDropdown('editAndonPda')">
+                <span id="editAndonPdaText">否</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editAndonPdaDropdown">
+                <div class="select-option selected" onclick="selectOption('editAndonPda', this, '否')">否</div>
+                <div class="select-option" onclick="selectOption('editAndonPda', this, '是')">是</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">安灯签到方式</label>
+            <div class="ant-select" id="editAndonSign">
+              <div class="select-inner" onclick="toggleSelectDropdown('editAndonSign')">
+                <span id="editAndonSignText">签到码</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editAndonSignDropdown">
+                <div class="select-option selected" onclick="selectOption('editAndonSign', this, '签到码')">签到码</div>
+                <div class="select-option" onclick="selectOption('editAndonSign', this, '人脸识别')">人脸识别</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>ESOP管理密码</label>
+            <input class="ant-input" type="text" value="123qwe">
+          </div>
+          <div class="form-item">
+            <label class="form-label">SOP显示比例</label>
+            <div class="ant-input-number">
+              <button class="num-btn" onclick="stepNumber(this, -1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <input class="num-input" type="number" value="1" min="0">
+              <button class="num-btn" onclick="stepNumber(this, 1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">可重复点检</label>
+            <div class="ant-select" id="editRepeatCheck">
+              <div class="select-inner" onclick="toggleSelectDropdown('editRepeatCheck')">
+                <span id="editRepeatCheckText">启用</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editRepeatCheckDropdown">
+                <div class="select-option selected" onclick="selectOption('editRepeatCheck', this, '启用')">启用</div>
+                <div class="select-option" onclick="selectOption('editRepeatCheck', this, '停用')">停用</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">SOP滚动时间</label>
+            <div class="ant-input-number">
+              <button class="num-btn" onclick="stepNumber(this, -1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <input class="num-input" type="number" value="0" min="0">
+              <button class="num-btn" onclick="stepNumber(this, 1)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">学习模式</label>
+            <div class="ant-select" id="editLearnMode">
+              <div class="select-inner" onclick="toggleSelectDropdown('editLearnMode')">
+                <span id="editLearnModeText">停用</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editLearnModeDropdown">
+                <div class="select-option selected" onclick="selectOption('editLearnMode', this, '停用')">停用</div>
+                <div class="select-option" onclick="selectOption('editLearnMode', this, '启用')">启用</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">首页隐藏</label>
+            <div class="ant-select" id="editHomeHide">
+              <div class="select-inner" onclick="toggleSelectDropdown('editHomeHide')">
+                <span id="editHomeHideText">停用</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editHomeHideDropdown">
+                <div class="select-option selected" onclick="selectOption('editHomeHide', this, '停用')">停用</div>
+                <div class="select-option" onclick="selectOption('editHomeHide', this, '启用')">启用</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">工单完成数据来源</label>
+            <div class="ant-select" id="editDataSource">
+              <div class="select-inner" onclick="toggleSelectDropdown('editDataSource')">
+                <span id="editDataSourceText">过站数据</span>
+              </div>
+              <svg class="select-arrow" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="select-dropdown" id="editDataSourceDropdown">
+                <div class="select-option selected" onclick="selectOption('editDataSource', this, '过站数据')">过站数据</div>
+                <div class="select-option" onclick="selectOption('editDataSource', this, '手动录入')">手动录入</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">图标上传</label>
+            <div class="upload-area" onclick="showToast('info', '图标上传功能开发中')">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0l-5-5m5 5l5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="upload-text">上传</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="ant-btn" onclick="closeModal('editModal')">取消</button>
+      <button class="ant-btn ant-btn-primary" onclick="closeModal('editModal');showToast('success','修改成功')">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 删除确认弹窗 ========== -->
+<div class="modal-overlay confirm-modal" id="deleteModal">
+  <div class="modal" style="min-width:400px;">
+    <div class="modal-header">
+      <span class="modal-title">提示</span>
+      <button class="modal-close" onclick="closeModal('deleteModal')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-content">
+        <svg class="confirm-icon" viewBox="0 0 22 22" fill="none">
+          <circle cx="11" cy="11" r="10" fill="#FFF7E6" stroke="#FAAD14" stroke-width="1"/>
+          <path d="M11 7v5" stroke="#FAAD14" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="11" cy="15" r="1" fill="#FAAD14"/>
+        </svg>
+        <span class="confirm-text">确定要删除该租户吗？</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="ant-btn" onclick="closeModal('deleteModal')">取消</button>
+      <button class="ant-btn ant-btn-danger" onclick="closeModal('deleteModal');showToast('success','删除成功')">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== Toast容器 ========== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ========== 模拟数据 ========== */
+var allData = [
+  { name: 'ZYWLW', contact: '张三', company: '中移物联网有限公司', status: '启用', time: '2026-04-04 08:54:19' },
+  { name: 'HWJS', contact: '李四', company: '华为技术有限公司', status: '启用', time: '2026-04-03 14:22:10' },
+  { name: 'BYDGF', contact: '王五', company: '比亚迪股份有限公司', status: '停用', time: '2026-04-02 09:15:33' },
+  { name: 'XMKJ', contact: '赵六', company: '小米科技有限责任公司', status: '启用', time: '2026-04-01 16:40:05' },
+  { name: 'ZXTX', contact: '钱七', company: '中兴通讯股份有限公司', status: '启用', time: '2026-03-31 11:08:47' },
+  { name: 'ZGDZ', contact: '孙八', company: '中国电子科技集团公司', status: '停用', time: '2026-03-30 10:30:22' },
+  { name: 'LXKJ', contact: '周九', company: '联想集团有限公司', status: '启用', time: '2026-03-29 08:55:11' },
+  { name: 'ZJDL', contact: '吴十', company: '浙江大华技术股份有限公司', status: '启用', time: '2026-03-28 15:20:38' },
+  { name: 'HKXC', contact: '郑一', company: '海康威视数字技术股份有限公司', status: '停用', time: '2026-03-27 13:45:56' },
+  { name: 'QXXF', contact: '陈二', company: '奇安信科技集团股份有限公司', status: '启用', time: '2026-03-26 09:10:29' },
+  { name: 'GJTX', contact: '刘三', company: '国家电网有限公司', status: '启用', time: '2026-03-25 14:30:18' },
+  { name: 'BDWL', contact: '马四', company: '百度网络技术有限公司', status: '停用', time: '2026-03-24 10:15:42' }
+];
+
+/* ========== 状态变量 ========== */
+var filteredData = allData.slice(); // 过滤后的数据
+var currentPage = 1;                // 当前页码
+var pageSize = 10;                  // 每页条数
+var currentTab = 'tenant';          // 当前激活的tab
+
+/* ========== 初始化 ========== */
+renderTable();
+renderPagination();
+
+/* ========== 表格渲染 ========== */
+function renderTable() {
+  var tbody = document.getElementById('tableBody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var row = pageData[i];
+    var statusClass = row.status === '启用' ? 'success' : 'danger';
+    html += '<tr>';
+    html += '<td>' + row.name + '</td>';
+    html += '<td>' + row.contact + '</td>';
+    html += '<td>' + row.company + '</td>';
+    html += '<td><span class="status-tag ' + statusClass + '">' + row.status + '</span></td>';
+    html += '<td>' + row.time + '</td>';
+    html += '<td>';
+    html += '<button class="action-link" onclick="showEditModal()">编辑</button>';
+    html += '<span class="action-divider">|</span>';
+    html += '<button class="action-link danger" onclick="showDeleteModal()">删除</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+
+  if (pageData.length === 0) {
+    html = '<tr><td colspan="6" style="text-align:center;color:#BFBFBF;padding:40px 0;">暂无数据</td></tr>';
+  }
+
+  tbody.innerHTML = html;
+}
+
+/* ========== 分页渲染 ========== */
+function renderPagination() {
+  var total = filteredData.length;
+  var totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  // 更新总条数
+  document.getElementById('paginationInfo').textContent = '共 ' + total + ' 条';
+
+  // 页码按钮
+  var pageNumContainer = document.getElementById('pageNumbers');
+  var html = '';
+  for (var p = 1; p <= totalPages; p++) {
+    html += '<button class="page-btn' + (p === currentPage ? ' active' : '') + '" onclick="goToPage(' + p + ')">' + p + '</button>';
+  }
+  pageNumContainer.innerHTML = html;
+
+  // 上一页/下一页状态
+  document.getElementById('prevBtn').className = 'page-btn' + (currentPage <= 1 ? ' disabled' : '');
+  document.getElementById('nextBtn').className = 'page-btn' + (currentPage >= totalPages ? ' disabled' : '');
+}
+
+/* ========== 分页操作 ========== */
+function goToPage(page) {
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (page < 1 || page > totalPages) return;
+  currentPage = page;
+  renderTable();
+  renderPagination();
+}
+
+function changePage(delta) {
+  goToPage(currentPage + delta);
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+  currentPage = 1;
+  renderTable();
+  renderPagination();
+}
+
+/* ========== 筛选/重置 ========== */
+function doFilter() {
+  var field = document.getElementById('filterFieldText').textContent;
+  var keyword = document.getElementById('filterInput').value.trim().toLowerCase();
+
+  if (!keyword) {
+    filteredData = allData.slice();
+  } else {
+    filteredData = allData.filter(function(row) {
+      var val = '';
+      if (field === '名称') val = row.name.toLowerCase();
+      else if (field === '联系人') val = row.contact.toLowerCase();
+      else if (field === '客户名称') val = row.company.toLowerCase();
+      return val.indexOf(keyword) !== -1;
+    });
+  }
+
+  currentPage = 1;
+  renderTable();
+  renderPagination();
+}
+
+function doReset() {
+  document.getElementById('filterInput').value = '';
+  document.getElementById('filterFieldText').textContent = '名称';
+  document.getElementById('filterInput').placeholder = '请输入名称';
+  // 重置筛选字段下拉选中状态
+  var options = document.querySelectorAll('#filterFieldDropdown .select-option');
+  options.forEach(function(opt, idx) {
+    opt.className = idx === 0 ? 'select-option selected' : 'select-option';
+  });
+  filteredData = allData.slice();
+  currentPage = 1;
+  renderTable();
+  renderPagination();
+}
+
+/* ========== 筛选字段选择 ========== */
+function selectFilterField(el, value) {
+  document.getElementById('filterFieldText').textContent = value;
+  document.getElementById('filterInput').placeholder = '请输入' + value;
+  // 更新选中状态
+  var options = el.parentElement.querySelectorAll('.select-option');
+  options.forEach(function(opt) { opt.className = 'select-option'; });
+  el.className = 'select-option selected';
+  closeAllDropdowns();
+}
+
+/* ========== 导出 ========== */
+function doExport() {
+  showToast('success', '导出成功');
+}
+
+/* ========== Tab切换 ========== */
+function switchTab(tab) {
+  currentTab = tab;
+  var tabs = document.querySelectorAll('.tab-item');
+  tabs.forEach(function(t) {
+    if (t.getAttribute('data-tab') === tab) {
+      t.className = 'tab-item active';
+    } else {
+      t.className = 'tab-item';
+    }
+  });
+
+  document.getElementById('homeContent').style.display = tab === 'home' ? 'block' : 'none';
+  document.getElementById('tenantContent').style.display = tab === 'tenant' ? 'block' : 'none';
+
+  // 更新面包屑
+  if (tab === 'home') {
+    document.getElementById('breadcrumbCurrent').textContent = '首页';
+  } else {
+    document.getElementById('breadcrumbCurrent').textContent = '租户管理';
+  }
+}
+
+/* ========== Tab关闭 ========== */
+function closeTab(event, tab) {
+  event.stopPropagation();
+  if (tab === 'tenant') {
+    var tabEl = event.target.closest('.tab-item');
+    tabEl.remove();
+    switchTab('home');
+  }
+}
+
+/* ========== 弹窗操作 ========== */
+function showAddModal() {
+  document.getElementById('addModal').classList.add('show');
+}
+
+function showEditModal() {
+  document.getElementById('editModal').classList.add('show');
+}
+
+function showDeleteModal() {
+  document.getElementById('deleteModal').classList.add('show');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+/* ========== 菜单展开/收起 ========== */
+function toggleMenu(menuItem) {
+  var isExpanded = menuItem.classList.contains('expanded');
+  if (isExpanded) {
+    menuItem.classList.remove('expanded');
+    var submenu = menuItem.nextElementSibling;
+    if (submenu && submenu.classList.contains('submenu')) {
+      submenu.classList.remove('open');
+    }
+  } else {
+    menuItem.classList.add('expanded');
+    var submenu = menuItem.nextElementSibling;
+    if (submenu && submenu.classList.contains('submenu')) {
+      submenu.classList.add('open');
+    }
+  }
+}
+
+/* ========== 子菜单切换 ========== */
+function switchSubmenu(el, name) {
+  // 移除所有激活状态
+  document.querySelectorAll('.submenu-item').forEach(function(item) {
+    item.classList.remove('active');
+  });
+  el.classList.add('active');
+  // 更新面包屑
+  document.getElementById('breadcrumbCurrent').textContent = name;
+}
+
+/* ========== 下拉选择框通用操作 ========== */
+function toggleSelectDropdown(selectId) {
+  var select = document.getElementById(selectId);
+  var dropdown = select.querySelector('.select-dropdown');
+  var inner = select.querySelector('.select-inner');
+  var isOpen = dropdown.classList.contains('show');
+
+  // 先关闭所有其他下拉
+  closeAllDropdowns();
+
+  if (!isOpen) {
+    dropdown.classList.add('show');
+    inner.classList.add('open');
+  }
+}
+
+function selectOption(selectId, el, value) {
+  var textSpan = document.getElementById(selectId + 'Text');
+  if (textSpan) textSpan.textContent = value;
+  // 更新选中状态
+  var options = el.parentElement.querySelectorAll('.select-option');
+  options.forEach(function(opt) { opt.className = 'select-option'; });
+  el.className = 'select-option selected';
+  closeAllDropdowns();
+}
+
+/* ========== 租户选择器 ========== */
+function toggleTenantDropdown(event) {
+  event.stopPropagation();
+  var dropdown = document.getElementById('tenantDropdown');
+  var isOpen = dropdown.classList.contains('show');
+  closeAllDropdowns();
+  if (!isOpen) {
+    dropdown.classList.add('show');
+  }
+}
+
+function selectTenant(el, name) {
+  document.getElementById('tenantSelectorText').textContent = name;
+  // 更新选中状态
+  var items = el.parentElement.querySelectorAll('.tenant-dropdown-item');
+  items.forEach(function(item) { item.classList.remove('active'); });
+  el.classList.add('active');
+  closeAllDropdowns();
+}
+
+/* ========== 通知下拉 ========== */
+function toggleNotificationDropdown(event) {
+  event.stopPropagation();
+  var dropdown = document.getElementById('notificationDropdown');
+  var isOpen = dropdown.classList.contains('show');
+  closeAllDropdowns();
+  if (!isOpen) {
+    dropdown.classList.add('show');
+  }
+}
+
+/* ========== 用户下拉 ========== */
+function toggleUserDropdown(event) {
+  event.stopPropagation();
+  var dropdown = document.getElementById('userDropdown');
+  var isOpen = dropdown.classList.contains('show');
+  closeAllDropdowns();
+  if (!isOpen) {
+    dropdown.classList.add('show');
+  }
+}
+
+/* ========== 关闭所有下拉 ========== */
+function closeAllDropdowns() {
+  document.querySelectorAll('.select-dropdown, .tenant-dropdown, .notification-dropdown, .user-dropdown').forEach(function(d) {
+    d.classList.remove('show');
+  });
+  document.querySelectorAll('.select-inner').forEach(function(s) {
+    s.classList.remove('open');
+  });
+}
+
+/* ========== 密码显示/隐藏 ========== */
+function togglePassword(el) {
+  var input = el.parentElement.querySelector('.ant-input');
+  if (input.type === 'password') {
+    input.type = 'text';
+    el.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4S2 8 2 8z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/></svg>';
+  } else {
+    input.type = 'password';
+    el.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3C4.5 3 2 6 2 6s2.5 3 6 3 6-3 6-3-2.5-3-6-3zm0 5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-1.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z" fill="currentColor"/></svg>';
+  }
+}
+
+/* ========== 数字步进器 ========== */
+function stepNumber(btn, delta) {
+  var input = btn.parentElement.querySelector('.num-input');
+  var val = parseInt(input.value) || 0;
+  val += delta;
+  if (val < 0) val = 0;
+  input.value = val;
+}
+
+/* ========== Toast提示 ========== */
+function showToast(type, message) {
+  var container = document.getElementById('toastContainer');
+  var toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+
+  var iconSvg = '';
+  if (type === 'success') {
+    iconSvg = '<svg class="toast-icon" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#F6FFED" stroke="#52C41A" stroke-width="1.2"/><path d="M6 9l2 2 4-4" stroke="#52C41A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  } else if (type === 'error') {
+    iconSvg = '<svg class="toast-icon" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#FFF2F0" stroke="#FF4D4F" stroke-width="1.2"/><path d="M7 7l4 4M11 7l-4 4" stroke="#FF4D4F" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  } else if (type === 'warning') {
+    iconSvg = '<svg class="toast-icon" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#FFFBE6" stroke="#FAAD14" stroke-width="1.2"/><path d="M9 6v4" stroke="#FAAD14" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="12.5" r="0.8" fill="#FAAD14"/></svg>';
+  } else {
+    iconSvg = '<svg class="toast-icon" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#E6F7FF" stroke="#1677FF" stroke-width="1.2"/><path d="M9 5v5" stroke="#1677FF" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="13" r="0.8" fill="#1677FF"/></svg>';
+  }
+
+  toast.innerHTML = iconSvg + '<span>' + message + '</span>';
+  container.appendChild(toast);
+
+  // 3秒后自动消失
+  setTimeout(function() {
+    toast.style.animation = 'toastOut 0.3s ease forwards';
+    setTimeout(function() {
+      if (toast.parentElement) toast.parentElement.removeChild(toast);
+    }, 300);
+  }, 3000);
+}
+
+/* ========== 全局点击关闭下拉 ========== */
+document.addEventListener('click', function(e) {
+  // 如果点击的不是下拉相关元素，关闭所有下拉
+  if (!e.target.closest('.ant-select') && !e.target.closest('.tenant-selector') &&
+      !e.target.closest('.notification-bell') && !e.target.closest('.user-avatar')) {
+    closeAllDropdowns();
+  }
+});
+
+/* ========== ESC关闭弹窗 ========== */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeModal('addModal');
+    closeModal('editModal');
+    closeModal('deleteModal');
+  }
+});
+
+/* ========== 点击遮罩关闭弹窗 ========== */
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) {
+      overlay.classList.remove('show');
+    }
+  });
+});
+</script>
+
+</body>
+</html>
